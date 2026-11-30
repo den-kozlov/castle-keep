@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { readEnvFile } from "./env-file.mts";
 import type { AgentModule, Effort } from "./agent.mts";
-import { AGENT_IDS, agents as agentModules, plugins as pluginModules, sandboxes, sources, type AgentId, type SandboxProvider } from "./modules.mts";
+import { AGENT_IDS, agents as agentModules, pluginModule, plugins as pluginModules, sandboxes, sources, type AgentId, type SandboxProvider } from "./modules.mts";
 import type { TaskSource } from "./source.mts";
 import { hookCommand, hooksSchema, parseHooks, runHook, runHookSync, type HookContext, type HookEntry, type HookTable } from "./hooks.mts";
 import type { GateAnswer, GateEvent, IssueText, Lifecycle, LifecycleContext, Listeners, Notice, PeriodicTask, Plugin, PreflightCheck, TaskResult, UiElement } from "./plugin.mts";
@@ -122,7 +122,7 @@ export function parseConfig(source: string): ParsedConfig {
       errors.push(`roles.${role}.agent: unknown agent "${agent}"; known: ${AGENT_IDS.join(", ")}`);
     }
   }
-  const plugins = file.plugins.map((ref, i) => checkModule(pluginModules, "plugin", `plugins.${i}`, ref, errors));
+  const plugins = file.plugins.map((ref, i) => checkModule(pluginModules, "plugin", `plugins.${i}`, { ...ref, module: pluginModule(ref.module) }, errors));
   const { table, errors: hookErrors } = parseHooks(file.hooks);
   errors.push(...hookErrors);
   if (errors.length > 0 || !src || !sandbox) throw new ConfigError(`invalid config: ${errors.join("; ")}`);

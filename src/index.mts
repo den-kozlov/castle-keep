@@ -7,7 +7,7 @@ export type { AgentModule } from "./agent.mts";
 export { claudeCodeAgent } from "./agents/claude-code.mts";
 export { runSandcastle } from "./run.mts";
 export { claudeLimits } from "./plugins/claude-limits.mts";
-export { graftPlugin } from "./plugins/graft.mts";
+export { graftPlugin, trailPlugin } from "./plugins/trail.mts";
 export { jevPilot } from "./plugins/jev.mts";
 export { orcaPlugin } from "./plugins/orca.mts";
 export type { Handover, NewTask, Task, TaskSource, TaskState } from "./source.mts";

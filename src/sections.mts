@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { ConfigError, fileSchema, parseConfig, roleSchema, type RoleName } from "./config.mts";
-import { AGENT_IDS, plugins as pluginModules, sandboxes, sources } from "./modules.mts";
+import { AGENT_IDS, pluginModule, plugins as pluginModules, sandboxes, sources } from "./modules.mts";
 
 export type Kind = "source" | "sandbox";
 const registry = { source: sources, sandbox: sandboxes } as const;
@@ -64,14 +64,14 @@ export function editConfig(path: string, change: (config: Record<string, any>) =
 
 /** Sets or removes the plugin entry of `name`; `settings` undefined removes it. */
 export function setPlugin(config: Record<string, any>, name: string, settings: Record<string, unknown> | undefined) {
-  const rest = ((config.plugins ?? []) as { module: string }[]).filter((p) => p.module !== name);
+  const rest = ((config.plugins ?? []) as { module: string }[]).filter((p) => pluginModule(p.module) !== name);
   config.plugins = settings ? [...rest, { module: name, ...settings }] : rest;
 }
 
 /** Drops the plugins the source of the config does not suit. */
 export function dropMismatched(config: Record<string, any>) {
   const keep = visiblePlugins(config.source?.module);
-  config.plugins = ((config.plugins ?? []) as { module: string }[]).filter((p) => keep.includes(p.module));
+  config.plugins = ((config.plugins ?? []) as { module: string }[]).filter((p) => keep.includes(pluginModule(p.module)));
 }
 
 /**
@@ -88,7 +88,7 @@ export function dropsOf(config: Record<string, any>, kind: Kind, choice: { modul
   if (kind === "source") {
     const keep = visiblePlugins(choice.module);
     for (const plugin of (config.plugins ?? []) as { module: string }[]) {
-      if (!keep.includes(plugin.module)) lines.push(`plugin ${plugin.module}`);
+      if (!keep.includes(pluginModule(plugin.module))) lines.push(`plugin ${plugin.module}`);
     }
   }
   return lines;

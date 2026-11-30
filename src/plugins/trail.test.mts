@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { PreStartInput } from "../plugin.mts";
-import { graftPlugin, guard } from "./graft.mts";
+import { graftPlugin, guard, REASON, trailPlugin } from "./trail.mts";
 
 const DIRS = ["packages", "lib"];
 
@@ -32,6 +32,7 @@ describe("guard", () => {
       "grep -n Invoice docs/design.md GLOSSARY.md",
       "grep -rn invoice docs/",
       'git log --oneline | grep -i "invoice"',
+      'trail grep "Ledger::"',
       'graft grep "Ledger::"',
       "sed -n 240,340p packages/core/src/billing/mod.rs",
     ]) {
@@ -39,8 +40,24 @@ describe("guard", () => {
     }
   });
 
-  it("lets a search past a graft miss run", () => {
+  it("lets a search past a trail miss run, and past the graft-era marker", () => {
+    assert.equal(bash('rg -n "Invoice\\b" packages/ # trail-miss: a regex over identifiers'), undefined);
     assert.equal(bash('rg -n "Invoice\\b" packages/ # graft-miss: a regex over identifiers'), undefined);
+    assert.equal(bash('rg -n Invoice packages/ #trail-miss: no space'), undefined);
+  });
+
+  it("takes the marker only as a comment", () => {
+    for (const command of ["rg trail-miss packages/", "rg -n Invoice packages/ # notgraft-miss: x", "rg -n Invoice packages/ # trail-miss without colon"]) {
+      assert.notEqual(bash(command), undefined, command);
+    }
+  });
+
+  it("names the trail commands and the trail-miss marker in the denial", () => {
+    assert.equal(bash("rg -n Ledger"), REASON);
+    for (const command of ["trail grep", "trail ask", "trail skeleton", "trail callers", "# trail-miss: <why>"]) {
+      assert.ok(REASON.includes(command), command);
+    }
+    assert.doesNotMatch(REASON, /graft/);
   });
 
   it("denies the Grep tool over the source and lets it read docs", () => {
@@ -61,7 +78,7 @@ describe("plugin", () => {
     ({ role: "implementer", agent, proposed: { model: "m", idleTimeout: 1, env: {} }, notice: (text: string) => notices.push(text) }) as PreStartInput;
 
   it("adds a PreToolUse hook that names its source directories to claude-code", async () => {
-    const changes = await graftPlugin({ sourceDirs: DIRS }).preStart!(start("claude-code"));
+    const changes = await trailPlugin({ sourceDirs: DIRS }).preStart!(start("claude-code"));
     const hook = JSON.stringify(changes?.claudeCode);
     assert.match(hook, /PreToolUse/);
     assert.match(hook, /packages,lib/);
@@ -69,10 +86,15 @@ describe("plugin", () => {
 
   it("logs one warning and adds nothing for another agent", async () => {
     const notices: string[] = [];
-    const plugin = graftPlugin({ sourceDirs: DIRS });
+    const plugin = trailPlugin({ sourceDirs: DIRS });
     assert.equal(await plugin.preStart!(start("other", notices)), undefined);
     assert.equal(await plugin.preStart!(start("other", notices)), undefined);
     assert.equal(notices.length, 1);
-    assert.match(notices[0]!, /graft/);
+    assert.match(notices[0]!, /trail/);
+  });
+
+  it("keeps graftPlugin as the old name of trailPlugin", () => {
+    assert.equal(graftPlugin, trailPlugin);
+    assert.equal(graftPlugin({ sourceDirs: DIRS }).name, "trail");
   });
 });

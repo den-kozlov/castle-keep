@@ -1,15 +1,15 @@
-// The graft guard: a PreToolUse hook of the agents.
+// The trail guard: a PreToolUse hook of the agents.
 //
-// graft is wired into every agent session (README, "graft"), and its
-// SessionStart hook tells the agent to find code with graft first. The agents
-// read that and still searched the source with `grep -rn` and `rg`: dozens of
-// calls per issue, not one graft call. The guard denies a search of the source
-// directories and names the graft command that answers it; the denial reaches
-// the agent as the tool result, and the agent takes the graft route.
+// trail (formerly graft) is wired into every agent session (README, "trail"),
+// and its SessionStart hook tells the agent to find code with trail first. The
+// agents read that and still searched the source with `grep -rn` and `rg`:
+// dozens of calls per issue, not one trail call. The guard denies a search of
+// the source directories and names the trail command that answers it; the
+// denial reaches the agent as the tool result, and the agent takes the trail route.
 //
 // A search the graph cannot answer stays possible: the agent ends the command
-// with `# graft-miss: <why>`. Text that is not source (docs, logs, the output
-// of a command piped into grep) passes untouched.
+// with `# trail-miss: <why>` (the older `# graft-miss:` still counts). Text that
+// is not source (docs, logs, the output of a command piped into grep) passes untouched.
 //
 // The plugin passes the hook to the agents only, through `claude --settings`;
 // a session of the human keeps the repo's own hooks.
@@ -31,17 +31,19 @@ function sourcePattern(sourceDirs: string[]): RegExp {
 /** An operand that names the whole checkout. */
 const ROOT = /^\.\/?$/;
 
-/** The escape: the agent tried graft, and graft did not answer. */
-const MISS = "graft-miss";
+/** The escape: the agent tried trail, and trail did not answer. */
+const MISS = "trail-miss";
+/** The escape as a shell comment; `graft-miss` is the marker of the graft era. */
+const ESCAPE = /(^|\s)#\s*(trail|graft)-miss:/;
 
 export const REASON = [
-  "Find source code with graft, not grep or rg; its graph covers this branch:",
-  '- `graft grep "<literal>"`: every occurrence, grouped by the enclosing symbol;',
-  '- `graft ask "<question>" --source`: where the code lives and how it works, the code inlined;',
-  "- `graft skeleton <file>`: the API of a file with the line spans, then `sed -n` only the span;",
-  "- `graft callers <symbol> --depth all`: who calls it, what a change breaks.",
+  "Find source code with trail, not grep or rg; its graph covers this branch:",
+  '- `trail grep "<literal>"`: every occurrence, grouped by the enclosing symbol;',
+  '- `trail ask "<question>" --source`: where the code lives and how it works, the code inlined;',
+  "- `trail skeleton <file>`: the API of a file with the line spans, then `sed -n` only the span;",
+  "- `trail callers <symbol> --depth all`: who calls it, what a change breaks.",
   "grep stays fine for text that is not code (docs, logs, command output).",
-  `If graft did not answer, run the search again and end the command with \`# ${MISS}: <why>\`.`,
+  `If trail did not answer, run the search again and end the command with \`# ${MISS}: <why>\`.`,
 ].join("\n");
 
 type HookInput = {
@@ -99,7 +101,7 @@ function commands(line: string): { argv: string[]; piped: boolean }[] {
 
 /** Why a Bash command is a source search, or undefined when it is not one. */
 function bashSearch(command: string, SOURCE: RegExp): string | undefined {
-  if (command.includes(MISS)) return undefined;
+  if (ESCAPE.test(command)) return undefined;
   const all = commands(command);
   const everything = all.flatMap((c) => c.argv);
   for (const { argv: words, piped } of all) {
@@ -137,7 +139,7 @@ function bashSearch(command: string, SOURCE: RegExp): string | undefined {
 }
 
 /** Why a Grep tool call is a source search, or undefined when it is not one. */
-// It has no comment to carry the escape: past a graft miss, the agent greps in Bash.
+// It has no comment to carry the escape: past a trail miss, the agent greps in Bash.
 function grepSearch(input: NonNullable<HookInput["tool_input"]>, cwd: string, SOURCE: RegExp): string | undefined {
   const path = cwd && input.path ? relative(cwd, input.path) || "." : (input.path ?? "");
   if (!path || ROOT.test(path) || SOURCE.test(path)) return "Grep";
@@ -181,7 +183,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
 }
 
-export interface GraftOptions {
+export interface TrailOptions {
   /** Directories of the checkout that hold source; a search of them is denied. */
   sourceDirs: string[];
 }
@@ -190,16 +192,16 @@ export interface GraftOptions {
  * The plugin: a `PreToolUse` hook on `Bash` and `Grep` of every Claude Code
  * agent. Another agent has no such hook: one warning, no change.
  */
-export function graftPlugin(options: GraftOptions): Plugin {
+export function trailPlugin(options: TrailOptions): Plugin {
   const command = [process.execPath, fileURLToPath(import.meta.url), options.sourceDirs.join(",")]
     .map((word) => JSON.stringify(word))
     .join(" ");
   let warned = false;
   return {
-    name: "graft",
+    name: "trail",
     preStart({ agent, notice }) {
       if (agent !== "claude-code") {
-        if (!warned) notice(`graft: the search guard works only on claude-code, not on ${agent}`, "warn");
+        if (!warned) notice(`trail: the search guard works only on claude-code, not on ${agent}`, "warn");
         warned = true;
         return undefined;
       }
@@ -211,3 +213,8 @@ export function graftPlugin(options: GraftOptions): Plugin {
     },
   };
 }
+
+/** @deprecated The name of the graft era; use {@link TrailOptions}. */
+export type GraftOptions = TrailOptions;
+/** @deprecated The name of the graft era; use {@link trailPlugin}. */
+export const graftPlugin = trailPlugin;

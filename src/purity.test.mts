@@ -23,7 +23,8 @@ interface ToolRule {
 // modules.mts is the registry of every module; the tests of config, hooks and the agent env name the modules they load;
 // the config of this repo and the test of the built exports list modules too.
 const LISTS_MODULES = ["README.md", "src/index.mts", "package.json", ".sandcastle/config.json", "test/dist.test.mts", "src/modules.mts", "src/config.test.mts", "src/agent-env.test.mts", "src/hooks.test.mts", "examples/config.json", "src/settings.test.mts"];
-const GRAFT: ToolRule = { names: /graft/, files: ["src/plugins/graft.mts", "src/plugins/graft.test.mts"] };
+// The identifiers of the trail CLI and plugin, not the English word; graft is the old name of trail.
+const TRAIL: ToolRule = { names: /graft|@trailhq|trail-(miss|code)|trail(plugin|options)|["'`]trail["'`]|\btrail (ask|grep|skeleton|callers|build)\b/, files: ["src/plugins/trail.mts", "src/plugins/trail.test.mts"] };
 const JEV: ToolRule = { names: /openrouter|jev/, files: ["src/plugins/jev.mts", "src/plugins/jev.test.mts"] };
 const ORCA: ToolRule = { names: /orca/, files: ["src/plugins/orca.mts"] };
 // The GitHub module is still spread over the git helpers and the retry wrapper;
@@ -31,13 +32,13 @@ const ORCA: ToolRule = { names: /orca/, files: ["src/plugins/orca.mts"] };
 const GITHUB: ToolRule = {
   names: /\bgh\b|github/,
   files: [
-    "src/engine.test.mts", "src/gh.mts", "src/gh.test.mts", "src/git.mts", "src/git.test.mts", "src/plugins/graft.test.mts",
+    "src/engine.test.mts", "src/gh.mts", "src/gh.test.mts", "src/git.mts", "src/git.test.mts", "src/plugins/trail.test.mts",
     "src/plugins/github-pr.mts", "src/plugins/github-pr.test.mts", "src/sources/github.mts", "src/sources/github.test.mts",
     ".github/workflows/ci.yml", ".github/workflows/publish.yml",
   ],
 };
 const BEADS: ToolRule = { names: /\bbd\b|beads/, files: ["src/sources/beads.mts", "src/sources/beads.test.mts"] };
-const TOOLS: ToolRule[] = [GRAFT, JEV, ORCA, GITHUB, BEADS];
+const TOOLS: ToolRule[] = [TRAIL, JEV, ORCA, GITHUB, BEADS];
 
 /** Tool names found outside the files of their module. */
 function toolNamesOutside(files: Record<string, string>): string[] {
@@ -93,7 +94,15 @@ describe("the purity guard", () => {
   });
 
   it("lets a module and the lists of modules name their tool", () => {
-    assert.deepEqual(toolNamesOutside({ "src/sources/beads.mts": "bd list", "README.md": "graft, orca, jev, bd" }), []);
+    assert.deepEqual(toolNamesOutside({ "src/sources/beads.mts": "bd list", "README.md": "trail, orca, jev, bd" }), []);
+  });
+
+  it("matches the trail identifiers, not the word", () => {
+    assert.deepEqual(toolNamesOutside({ "loop.mts": "an audit trail of the run" }), []);
+    assert.deepEqual(toolNamesOutside({ "a.mts": 'import { trailPlugin } from "x"', "b.md": "run `trail grep X`" }), [
+      "a.mts: trailplugin",
+      "b.md: trail grep",
+    ]);
   });
 
   it("matches gh and bd as whole words only", () => {
