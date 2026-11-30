@@ -11,7 +11,7 @@ import { z } from "zod";
 import { parseConfig, ROLES } from "./config.mts";
 import { fieldsOf } from "./fields.mts";
 import { agents, plugins, sandboxes, sources } from "./modules.mts";
-import { dropsOf, editConfig, kindHelp, pluginSchema, roleFormSchema, roleHelp } from "./sections.mts";
+import { dropMismatched, dropsOf, editConfig, kindHelp, pluginSchema, roleFormSchema, roleHelp, setPlugin } from "./sections.mts";
 import { runInit } from "./init.mts";
 import { Form } from "./form.tsx";
 import { SettingsWindow } from "./settings.tsx";
@@ -285,5 +285,15 @@ describe("Wizard", () => {
     assert.deepEqual(read(viaWizard), read(viaInit));
     assert.equal(readFileSync(join(viaWizard, ".sandcastle/plan-prompt.md"), "utf8"), readFileSync(join(viaInit, ".sandcastle/plan-prompt.md"), "utf8"));
     app.unmount();
+  });
+});
+
+describe("the old plugin name graft", () => {
+  it("counts as trail: setPlugin replaces it, dropMismatched keeps it", () => {
+    const config: Record<string, any> = { source: { module: "github" }, plugins: [{ module: "graft", sourceDirs: ["src"] }] };
+    dropMismatched(config);
+    assert.deepEqual(config.plugins, [{ module: "graft", sourceDirs: ["src"] }]);
+    setPlugin(config, "trail", { sourceDirs: ["lib"] });
+    assert.deepEqual(config.plugins, [{ module: "trail", sourceDirs: ["lib"] }]);
   });
 });

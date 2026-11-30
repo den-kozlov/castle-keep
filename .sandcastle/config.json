@@ -59,7 +59,7 @@
       "module": "orca"
     },
     {
-      "module": "graft",
+      "module": "trail",
       "sourceDirs": [
         "src"
       ]

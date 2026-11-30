@@ -66,6 +66,13 @@ describe("resolveHarness plugins and env", () => {
     assert.deepEqual(h.plugins, ["orca", "jev", "claude-limits"]);
     assert.equal(h.env.X, `${process.env.HOME}/x`);
   });
+
+  it("builds the trail plugin under its old name graft", () => {
+    const parsed = parseConfig(JSON.stringify({ ...base(), plugins: [{ module: "graft", sourceDirs: ["src"] }, { module: "trail" }] }));
+    assert.deepEqual(parsed.plugins.map((p) => p.module), ["trail", "trail"]);
+    assert.deepEqual(parsed.plugins[0]!.settings, { sourceDirs: ["src"] });
+    assert.deepEqual(resolve({ plugins: [{ module: "graft" }] }).plugins, ["trail"]);
+  });
 });
 
 describe("parseConfig validation", () => {

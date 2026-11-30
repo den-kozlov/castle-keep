@@ -11,5 +11,7 @@ dist/
 .sandcastle/run/
 .worktrees/
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# trail's local graph cache — regenerable, not committed (run `trail build`).
+/.trail/cache/
+# The cache of graft, the old name of trail.
 /graft/

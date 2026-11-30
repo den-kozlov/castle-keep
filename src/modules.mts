@@ -14,7 +14,7 @@ import { readEnvFile } from "./env-file.mts";
 import { claudeCodeAgent } from "./agents/claude-code.mts";
 import type { Plugin } from "./plugin.mts";
 import { claudeLimits } from "./plugins/claude-limits.mts";
-import { graftPlugin } from "./plugins/graft.mts";
+import { trailPlugin } from "./plugins/trail.mts";
 import { EASY_QUESTION, EASY_THRESHOLD, jevPilot } from "./plugins/jev.mts";
 import { githubPrPlugin } from "./plugins/github-pr.mts";
 import { orcaPlugin } from "./plugins/orca.mts";
@@ -173,11 +173,11 @@ export const plugins: Record<string, Module<z.ZodType, Plugin>> = {
     { source: "github" },
   ),
   orca: module_(z.object({}).strict().describe("Shows the worktrees and agent logs on the Orca board."), () => orcaPlugin()),
-  graft: module_(
-    z.object({ sourceDirs: z.array(text).default([]).describe("The directories where grep is denied in favour of graft, comma-separated; without them only a search of source files by extension is denied.") })
+  trail: module_(
+    z.object({ sourceDirs: z.array(text).default([]).describe("The directories where grep is denied in favour of trail, comma-separated; without them only a search of source files by extension is denied.") })
       .strict()
-      .describe("Points the agents from grep to the graft index of the source directories."),
-    (s) => graftPlugin(s),
+      .describe("Points the agents from grep to the trail index of the source directories."),
+    (s) => trailPlugin(s),
   ),
   jev: module_(
     z.object({
@@ -195,6 +195,12 @@ export const plugins: Record<string, Module<z.ZodType, Plugin>> = {
     (s) => claudeLimits(s),
   ),
 };
+
+/** Old plugin names a config may still use, each to its module. */
+const pluginAliases: Record<string, string> = { graft: "trail" };
+
+/** The plugin module a config entry names, its alias resolved. */
+export const pluginModule = (name: string): string => (Object.hasOwn(pluginAliases, name) ? pluginAliases[name]! : name);
 
 export type AgentId = string;
 export const AGENT_IDS: AgentId[] = Object.keys(agents);

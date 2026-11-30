@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { Box, Text } from "ink";
 import { useState } from "react";
 import { ROLES } from "./config.mts";
+import { pluginModule } from "./modules.mts";
 import { Confirm, Form, Select } from "./form.tsx";
 import {
   dropMismatched,
@@ -151,7 +152,7 @@ export function SettingsWindow({ file, onClose, active = true }: { file: string;
   }
   if (screen.kind === "plugin") {
     const name = screen.name;
-    const entry = (config.plugins ?? []).find((p: { module: string }) => p.module === name);
+    const entry = (config.plugins ?? []).find((p: { module: string }) => pluginModule(p.module) === name);
     const { module: _, ...settings } = entry ?? {};
     return (
       <Form
@@ -171,7 +172,7 @@ export function SettingsWindow({ file, onClose, active = true }: { file: string;
     [`${KIND_LABEL.sandbox}: ${config.sandbox?.module}`, { kind: "sandbox" }, kindHelp("sandbox")],
     ...ROLES.map((role): [string, Screen, string | undefined] => [`role ${role}: ${config.roles?.[role]?.model ?? ""}`, { kind: "role", role }, roleHelp(role)]),
     ...plugins.map((name): [string, Screen, string | undefined] => [
-      `plugin ${name}: ${(config.plugins ?? []).some((p: { module: string }) => p.module === name) ? "on" : "off"}`,
+      `plugin ${name}: ${(config.plugins ?? []).some((p: { module: string }) => pluginModule(p.module) === name) ? "on" : "off"}`,
       { kind: "plugin", name },
       pluginHelp(name),
     ]),
