@@ -88,7 +88,7 @@ export function dropsOf(config: Record<string, any>, kind: Kind, choice: { modul
   if (kind === "source") {
     const keep = visiblePlugins(choice.module);
     for (const plugin of (config.plugins ?? []) as { module: string }[]) {
-      if (!keep.includes(plugin.module)) lines.push(`plugin ${plugin.module}`);
+      if (!keep.includes(pluginModule(plugin.module))) lines.push(`plugin ${plugin.module}`);
     }
   }
   return lines;

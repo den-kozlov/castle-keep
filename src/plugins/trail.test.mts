@@ -43,6 +43,13 @@ describe("guard", () => {
   it("lets a search past a trail miss run, and past the graft-era marker", () => {
     assert.equal(bash('rg -n "Invoice\\b" packages/ # trail-miss: a regex over identifiers'), undefined);
     assert.equal(bash('rg -n "Invoice\\b" packages/ # graft-miss: a regex over identifiers'), undefined);
+    assert.equal(bash('rg -n Invoice packages/ #trail-miss: no space'), undefined);
+  });
+
+  it("takes the marker only as a comment", () => {
+    for (const command of ["rg trail-miss packages/", "rg -n Invoice packages/ # notgraft-miss: x", "rg -n Invoice packages/ # trail-miss without colon"]) {
+      assert.notEqual(bash(command), undefined, command);
+    }
   });
 
   it("names the trail commands and the trail-miss marker in the denial", () => {

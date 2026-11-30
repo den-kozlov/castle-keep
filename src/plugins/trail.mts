@@ -33,8 +33,8 @@ const ROOT = /^\.\/?$/;
 
 /** The escape: the agent tried trail, and trail did not answer. */
 const MISS = "trail-miss";
-/** The escape of the graft era, still accepted. */
-const MISSES = [MISS, "graft-miss"];
+/** The escape as a shell comment; `graft-miss` is the marker of the graft era. */
+const ESCAPE = /(^|\s)#\s*(trail|graft)-miss:/;
 
 export const REASON = [
   "Find source code with trail, not grep or rg; its graph covers this branch:",
@@ -101,7 +101,7 @@ function commands(line: string): { argv: string[]; piped: boolean }[] {
 
 /** Why a Bash command is a source search, or undefined when it is not one. */
 function bashSearch(command: string, SOURCE: RegExp): string | undefined {
-  if (MISSES.some((miss) => command.includes(miss))) return undefined;
+  if (ESCAPE.test(command)) return undefined;
   const all = commands(command);
   const everything = all.flatMap((c) => c.argv);
   for (const { argv: words, piped } of all) {

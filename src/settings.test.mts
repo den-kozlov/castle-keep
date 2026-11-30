@@ -293,6 +293,7 @@ describe("the old plugin name graft", () => {
     const config: Record<string, any> = { source: { module: "github" }, plugins: [{ module: "graft", sourceDirs: ["src"] }] };
     dropMismatched(config);
     assert.deepEqual(config.plugins, [{ module: "graft", sourceDirs: ["src"] }]);
+    assert.deepEqual(dropsOf(config, "source", { module: "beads" }), []);
     setPlugin(config, "trail", { sourceDirs: ["lib"] });
     assert.deepEqual(config.plugins, [{ module: "trail", sourceDirs: ["lib"] }]);
   });
